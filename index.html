@@ -1,0 +1,67 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Orbital Ricochet — OpenCode Local-AI Demo</title>
+  <style>
+    :root {
+      color-scheme: dark;
+      --bg: #070912;
+      --frame: #18233a;
+      --text: #dce8ff;
+      --muted: #7d92b8;
+    }
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    html, body {
+      height: 100%;
+      background: radial-gradient(circle at 50% 35%, #0e1629 0%, var(--bg) 72%);
+      color: var(--text);
+      font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+      overflow: hidden;
+      user-select: none;
+    }
+    .shell {
+      height: 100%;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      gap: 10px;
+      padding: 12px;
+    }
+    canvas {
+      width: min(96vw, 1120px);
+      height: min(84vh, 700px);
+      aspect-ratio: 960 / 600;
+      display: block;
+      background: #060811;
+      border: 1px solid var(--frame);
+      border-radius: 10px;
+      box-shadow: 0 24px 70px rgba(0, 0, 0, 0.65), 0 0 0 1px rgba(90, 210, 255, 0.08);
+      cursor: crosshair;
+    }
+    .hint {
+      font-size: 12px;
+      color: var(--muted);
+      letter-spacing: 0.03em;
+      text-align: center;
+    }
+    .hint b { color: #b7d3ff; font-weight: 600; }
+  </style>
+</head>
+<body>
+  <main class="shell">
+    <canvas id="game" aria-label="Orbital Ricochet game arena"></canvas>
+    <p class="hint">
+      <b>WASD / Arrows</b> Move &nbsp;·&nbsp;
+      <b>Mouse</b> Aim &amp; Hold to Fire (bank shots off walls for 1.5× bonus) &nbsp;·&nbsp;
+      <b>Space</b> Dash &nbsp;·&nbsp;
+      <b>P</b> Pause &nbsp;·&nbsp;
+      <b>R</b> Restart &nbsp;·&nbsp;
+      <b>M</b> Mute
+    </p>
+  </main>
+  <script type="module" src="./src/main.mjs"></script>
+</body>
+</html>
