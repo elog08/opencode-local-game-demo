@@ -1,0 +1,12 @@
+{
+  "name": "opencode-local-game-demo",
+  "version": "1.0.0",
+  "private": true,
+  "type": "module",
+  "description": "3-layer demo showing how to build a fun, zero-dependency 60fps game using OpenCode + local LLMs",
+  "scripts": {
+    "test": "node --test tests/*.test.mjs",
+    "check": "node --check src/*.mjs tests/*.test.mjs",
+    "play": "python3 -m http.server 8765 --bind 127.0.0.1"
+  }
+}
