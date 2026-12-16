@@ -1,9 +1,11 @@
-// src/main.mjs — Layer 2 playable fixed-timestep loop, controls & high score.
+// src/main.mjs — Layer 3 fixed-timestep loop, controls, juice & edge-triggered Web Audio.
 import { DT, W, H, createSim, start, pause, resume, restart, tick, consumeEvents } from './sim.mjs';
 import { createRenderer } from './render.mjs';
+import { createAudio, dispatchEvents } from './audio.mjs';
 
 const canvas = document.getElementById('game');
 const renderer = createRenderer(canvas);
+const audio = createAudio();
 const randomSeed = () => (Math.random() * 0x7fffffff) | 0;
 
 let sim = createSim(randomSeed());
@@ -17,9 +19,22 @@ let mouseX = W / 2;
 let mouseY = H * 0.25;
 let acc = 0;
 
+const fx = { fps: 60, high, flash: 0, hitstop: 0, muted: false };
+
+function saveHighScore(score) {
+  if (score > high) {
+    high = score;
+    fx.high = high;
+    try { localStorage.setItem('orbital-ricochet-high', String(high)); } catch { /* ignore */ }
+  }
+}
+
 function startFresh() {
+  audio.unlock();
   restart(sim, randomSeed());
   acc = 0;
+  fx.hitstop = 0;
+  fx.flash = 0;
 }
 
 addEventListener('keydown', (e) => {
@@ -27,7 +42,11 @@ addEventListener('keydown', (e) => {
   if ([' ', 'arrowup', 'arrowdown', 'arrowleft', 'arrowright'].includes(k)) e.preventDefault();
   keys.add(k);
   if (e.repeat) return;
-  if (k === 'p') {
+  audio.unlock();
+
+  if (k === 'm') {
+    fx.muted = audio.toggleMute();
+  } else if (k === 'p') {
     if (sim.state === 'playing') pause(sim);
     else if (sim.state === 'paused') resume(sim);
   } else if (k === 'r') {
@@ -54,6 +73,7 @@ canvas.addEventListener('mousemove', (e) => {
 canvas.addEventListener('mousedown', (e) => {
   if (e.button !== 0) return;
   mouseDown = true;
+  audio.unlock();
   if (sim.state === 'title') start(sim);
   else if (sim.state === 'gameover') startFresh();
 });
@@ -71,30 +91,34 @@ function sampleInput() {
 }
 
 let last = performance.now();
-let fps = 60;
 
 function frame(now) {
   requestAnimationFrame(frame);
   const dt = Math.min(0.25, Math.max(0, (now - last) / 1000));
   last = now;
-  fps += (1 / Math.max(dt, 1e-4) - fps) * 0.08;
+  fx.fps += (1 / Math.max(dt, 1e-4) - fx.fps) * 0.08;
 
-  acc += dt;
-  let steps = 0;
-  while (acc >= DT && steps < 5) {
-    sampleInput();
-    tick(sim, input);
-    for (const ev of consumeEvents(sim)) {
-      if (ev.type === 'gameover' && sim.score > high) {
-        high = sim.score;
-        try { localStorage.setItem('orbital-ricochet-high', String(high)); } catch { /* ignore */ }
+  if (fx.hitstop > 0) {
+    fx.hitstop = Math.max(0, fx.hitstop - dt);
+  } else {
+    acc += dt;
+    let steps = 0;
+    while (acc >= DT && steps < 5) {
+      sampleInput();
+      tick(sim, input);
+      const events = consumeEvents(sim);
+      if (events.length > 0) {
+        dispatchEvents(events, audio, fx, () => saveHighScore(sim.score));
       }
+      acc -= DT;
+      steps++;
     }
-    acc -= DT;
-    steps++;
+    if (steps === 5) acc = 0;
   }
-  if (steps === 5) acc = 0;
-  renderer.draw(sim, { fps, high, flash: 0 });
+
+  fx.flash = Math.max(0, fx.flash - dt * 3.4);
+  fx.high = Math.max(high, sim.score);
+  renderer.draw(sim, fx);
 }
 
 requestAnimationFrame(frame);
